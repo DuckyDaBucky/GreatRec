@@ -171,3 +171,7 @@ th { background: #eee; }
   .two-col, .cards-2, .form-grid { grid-template-columns: 1fr; }
   .card, .hero { padding: 16px; }
 }
+
+.demo-context { border-top: 4px solid #e87500; }
+.participation-status { font-size: 20px; font-weight: bold; color: #154734; }
+.btn:disabled { opacity: 0.6; cursor: wait; }
