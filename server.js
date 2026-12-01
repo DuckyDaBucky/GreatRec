@@ -60,8 +60,10 @@ app.get('/api/options', async (req, res) => {
     execute(`SELECT location_id, location_name, location_availability, opening_time, closing_time
              FROM LOCATIONS ORDER BY location_name`),
     execute(`SELECT t.team_id, t.team_name, t.sport_id, s.sport_name, t.owner_user_id, u.user_name AS owner_name,
-                    (SELECT GROUP_CONCAT(p.user_id ORDER BY p.user_id SEPARATOR ', ')
-                     FROM TEAM_PARTICIPANTS AS p WHERE p.team_id = t.team_id) AS member_ids
+                    (SELECT GROUP_CONCAT(member.user_name ORDER BY member.user_name, member.user_id SEPARATOR ', ')
+                     FROM TEAM_PARTICIPANTS AS p
+                     JOIN USERS AS member ON member.user_id = p.user_id
+                     WHERE p.team_id = t.team_id) AS member_names
              FROM TEAM AS t
              JOIN SPORTS AS s ON s.sport_id = t.sport_id
              JOIN USERS AS u ON u.user_id = t.owner_user_id
