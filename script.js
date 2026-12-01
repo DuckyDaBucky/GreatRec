@@ -67,11 +67,16 @@ async function setupSessions(options) {
   };
 
   function loadTeams() {
-    const teams = options.teams.filter(t => String(t.sport_id) === field(session, 'sport_id').value);
+    const sport = field(session, 'sport_id').value;
+    const teams = options.teams.filter(t => String(t.sport_id) === sport);
     for (const name of ['team1_id', 'team2_id']) {
-      populate(field(session, name), teams, t => t.team_id, t => t.team_name);
+      const select = field(session, name);
+      populate(select, teams, t => t.team_id, t => t.team_name);
+      select.options[0].textContent = !sport ? 'Choose a sport first' :
+        teams.length < 2 ? 'Fewer than two teams for this sport' : 'Select team…';
     }
   }
+  loadTeams();
   field(session, 'sport_id').addEventListener('change', loadTeams);
   session.addEventListener('reset', () => setTimeout(loadTeams, 0));
   await loadSessions();

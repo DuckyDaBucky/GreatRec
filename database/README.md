@@ -42,12 +42,45 @@ SET @previous_local_infile = @@GLOBAL.local_infile;
 SET GLOBAL local_infile = ON;
 SOURCE load.sql
 SET GLOBAL local_infile = @previous_local_infile;
+SOURCE seed-extra-teams.sql
 SHOW TABLES;
 SELECT session_id, session_name FROM GAME_SESSION
 WHERE is_public = TRUE ORDER BY session_id;
 ```
 
 You should see **seven tables** and **four public games**, including **Weekend Soccer Match**. The `SOURCE` commands read files from the directory where you launched `mysql`. If a CSV is missing, check that all seven original seed files are in `database/`.
+
+### Starter teams and existing databases
+
+The original CSVs load six teams. `seed-extra-teams.sql` adds four more so every sport has two starter teams:
+
+| Sport | Starter teams |
+| --- | --- |
+| Soccer | North Stars, City Strikers |
+| Basketball | Downtown Hoops, East Ballers |
+| Tennis | Court Aces, Topspin Club |
+| Volleyball | Net Setters, Block Party |
+| Badminton | Shuttle Squad, Clear Aces |
+
+If your GreatRec database already has the original seeds, open MySQL as an admin **from the `database/` folder** and run:
+
+```sql
+USE greatrec_demo;
+SOURCE seed-extra-teams.sql
+```
+
+The starter-team script adds missing names and leaves existing teams, rosters, and games in place. It uses the sports and manager accounts from the original seed data.
+
+Verify the teams in MySQL:
+
+```sql
+SELECT s.sport_name, t.team_name
+FROM TEAM AS t
+JOIN SPORTS AS s ON s.sport_id = t.sport_id
+ORDER BY s.sport_name, t.team_name;
+```
+
+In the app, open **Teams** to see the full list. On **Sessions**, choose the sport first, then select its home and away teams. Refresh the page after adding seeds while the app is open.
 
 ### 3. Create the local app account
 
