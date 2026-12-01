@@ -1,89 +1,274 @@
-/* GreatRec: front-end form validation and game-list filtering. */
-(function(){
-  const forms=document.querySelectorAll('form[data-form]');
-  forms.forEach(function(form){
-    form.addEventListener('submit',function(event){
-      event.preventDefault();
-      const target=document.getElementById(form.dataset.feedback);
-      if(!target){return;}
-      if(!form.reportValidity()){return;}
-      if(form.dataset.form==='session'){
-        const team1=form.elements.namedItem('team1_id');
-        const team2=form.elements.namedItem('team2_id');
-        const sport=form.elements.namedItem('sport_id');
-        if(team1.value&&team1.value===team2.value){
-          target.textContent='Select two different teams. A team cannot play against itself.';
-          target.classList.add('shown');return;
-        }
-        const t1sport=team1.selectedOptions[0].dataset.sport;
-        const t2sport=team2.selectedOptions[0].dataset.sport;
-        if((team1.value&&t1sport!==sport.value)||(team2.value&&t2sport!==sport.value)){
-          target.textContent='Both selected teams must play the chosen sport. Please adjust the team or sport selections.';
-          target.classList.add('shown');return;
-        }
-      }
-      if(form.dataset.form==='invite'){
-        target.textContent='Demo invitation ready. The player’s status would start as Invited.';
-        target.classList.add('shown');
-        return;
-      }
-      if(form.dataset.form==='participation'){
-        const nextStatus=form.elements.namedItem('status').value;
-        const startingStatus=form.elements.namedItem('current_status');
-        startingStatus.value=nextStatus;
-        updateParticipationActions(form);
-        target.textContent='Demo status: '+startingStatus.selectedOptions[0].textContent+'.';
-        target.classList.add('shown');
-        return;
-      }
-      const labels={profile:'User profile',session:'Game session',team:'Team',membership:'Team membership',location:'Location'};
-      const what=labels[form.dataset.form]||'Form';
-      target.textContent=what+' details validated.';
-      target.classList.add('shown');
-    });
-  });
-  const participation=document.querySelector('form[data-form="participation"]');
-  const participationActions={
-    invited:[['joined','Accept invitation'],['declined','Decline invitation']],
-    joined:[['left','Leave game']],
-    none:[['joined','Join public game']],
-    declined:[['joined','Join public game']],
-    left:[['joined','Rejoin public game']]
+const field = (form, name) => form.elements.namedItem(name);
+const values = form => Object.fromEntries(new FormData(form));
+const capitalize = text => text[0].toUpperCase() + text.slice(1);
+
+async function request(path, method = 'GET', body) {
+  const options = method === 'GET' ? {} : {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body ?? {})
   };
-  function updateParticipationActions(form){
-    const status=form.elements.namedItem('current_status').value;
-    const actions=participationActions[status].map(([value,label])=>new Option(label,value));
-    form.elements.namedItem('status').replaceChildren(new Option('Select action',''),...actions);
-  }
-  if(participation){
-    participation.elements.namedItem('current_status').addEventListener('change',function(){
-      updateParticipationActions(participation);
-      document.getElementById(participation.dataset.feedback).classList.remove('shown');
-    });
-    updateParticipationActions(participation);
-  }
-  const search=document.getElementById('search-form');
-  if(search){
-    const rows=[...document.querySelectorAll('#search-results tbody tr')];
-    const count=document.getElementById('result-count');
-    const empty=document.getElementById('search-empty');
-    function filter(){
-      const sport=search.elements.namedItem('sport_id').value;
-      const name=search.elements.namedItem('session_name').value.trim().toLowerCase();
-      const location=search.elements.namedItem('location_id').value;
-      let visible=0;
-      rows.forEach(function(row){
-        const matchSport=!sport||row.dataset.sport===sport;
-        const matchLocation=!location||row.dataset.location===location;
-        const matchName=!name||row.dataset.name.toLowerCase().includes(name);
-        const match=matchSport&&matchLocation&&matchName;
-        row.hidden=!match;
-        if(match)visible++;
-      });
-      count.textContent=visible+' game'+(visible===1?'':'s')+' found';
-      empty.classList.toggle('shown',visible===0);
+  const response = await fetch('/api' + path, options);
+  if (response.status === 204) return;
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+function showFeedback(target, message) {
+  if (!target) return;
+  target.textContent = message;
+  target.classList.toggle('shown', Boolean(message));
+}
+
+function populate(select, rows, getId, getLabel) {
+  const selected = select.value;
+  select.replaceChildren(select.options[0], ...rows.map(row => new Option(getLabel(row), getId(row))));
+  if ([...select.options].some(option => option.value === selected)) select.value = selected;
+}
+
+function renderRows(target, rows) {
+  target.replaceChildren(...rows.map(cells => {
+    const row = document.createElement('tr');
+    cells.forEach(value => { row.insertCell().textContent = value; });
+    return row;
+  }));
+}
+
+const forms = Object.fromEntries(
+  [...document.querySelectorAll('form[data-form]')].map(form => [form.dataset.form, form])
+);
+
+function handleSubmit(form, run) {
+  const button = form.querySelector('button[type=submit]');
+  const feedback = document.getElementById(form.dataset.feedback);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    button.disabled = true;
+    showFeedback(feedback, '');
+    try {
+      showFeedback(feedback, await run(values(form)));
+    } catch (error) {
+      showFeedback(feedback, error.message);
+    } finally {
+      button.disabled = false;
     }
-    search.addEventListener('submit',function(e){e.preventDefault();filter();});
-    search.addEventListener('reset',function(){setTimeout(filter,0);});
+  });
+}
+
+async function setupSessions(options) {
+  const { session, invite, delete: remove } = forms;
+  const loadSessions = async () => {
+    const games = await request('/sessions');
+    for (const form of [invite, remove]) {
+      populate(field(form, 'session_id'), games, g => g.session_id, g => g.session_name + ' (#' + g.session_id + ')');
+    }
+  };
+
+  function loadTeams() {
+    const teams = options.teams.filter(t => String(t.sport_id) === field(session, 'sport_id').value);
+    for (const name of ['team1_id', 'team2_id']) {
+      populate(field(session, name), teams, t => t.team_id, t => t.team_name);
+    }
   }
-})();
+  field(session, 'sport_id').addEventListener('change', loadTeams);
+  session.addEventListener('reset', () => setTimeout(loadTeams, 0));
+  await loadSessions();
+
+  handleSubmit(session, async data => {
+    const game = await request('/sessions', 'POST', data);
+    session.reset();
+    await loadSessions();
+    field(invite, 'session_id').value = game.session_id;
+    return 'Created ' + data.session_name.trim() + ' (#' + game.session_id + ').';
+  });
+  handleSubmit(invite, async data => {
+    await request('/sessions/' + data.session_id + '/participation', 'POST', { user_id: data.user_id });
+    return 'Player status saved as Invited.';
+  });
+  handleSubmit(remove, async data => {
+    const game = field(remove, 'session_id').selectedOptions[0].textContent;
+    if (!window.confirm('Delete ' + game + ' and its participant registrations?')) return '';
+    await request('/sessions/' + data.session_id, 'DELETE');
+    await loadSessions();
+    return 'Deleted ' + game + '.';
+  });
+}
+
+const participationActions = {
+  invited: [['joined', 'Accept invitation'], ['declined', 'Decline invitation']],
+  joined: [['left', 'Leave game']],
+  none: [['joined', 'Join public game']],
+  declined: [['joined', 'Join public game']],
+  left: [['joined', 'Rejoin public game']]
+};
+
+async function setupParticipation(form) {
+  const games = await request('/sessions');
+  const sessionField = field(form, 'session_id');
+  const userField = field(form, 'user_id');
+  const action = field(form, 'status');
+  const statusLabel = document.getElementById('current-status');
+  const detailPanel = document.getElementById('game-details');
+  const table = document.getElementById('participant-rows');
+  const feedback = document.getElementById(form.dataset.feedback);
+  let game;
+  let currentStatus;
+  let loadNumber = 0;
+
+  populate(sessionField, games, g => g.session_id, g => g.session_name + ' (#' + g.session_id + ')');
+
+  function renderStatus() {
+    currentStatus = game?.participants.find(p => String(p.user_id) === userField.value)?.status ?? 'none';
+    const ready = game && userField.value;
+    const actions = ready && (game.session.is_public || ['invited', 'joined'].includes(currentStatus))
+      ? participationActions[currentStatus] : [];
+    action.replaceChildren(new Option('Select action', ''), ...actions.map(([value, label]) => new Option(label, value)));
+    action.disabled = !actions.length;
+    statusLabel.textContent = ready
+      ? (currentStatus === 'none' ? 'No registration' : capitalize(currentStatus))
+      : 'Choose a session and player';
+  }
+
+  async function loadGame() {
+    const number = ++loadNumber;
+    game = undefined;
+    renderStatus();
+    detailPanel.replaceChildren();
+    renderRows(table, []);
+    if (!sessionField.value) return;
+    const result = await request('/sessions/' + sessionField.value + '/participation');
+    if (number !== loadNumber) return;
+    game = result;
+    const { session, participants } = game;
+    for (const [label, value] of [
+      ['Session', session.session_id + ' · ' + session.session_name],
+      ['Sport', session.sport_name],
+      ['Teams', session.home_team + ' vs ' + session.away_team],
+      ['Location', session.location_name],
+      ['Visibility', session.is_public ? 'Public' : 'Private']
+    ]) {
+      const detail = document.createElement('div');
+      detail.className = 'detail';
+      const heading = document.createElement('b');
+      heading.textContent = label;
+      const content = document.createElement('span');
+      content.textContent = value;
+      detail.append(heading, content);
+      detailPanel.append(detail);
+    }
+    renderRows(table, participants.map(p => [
+      p.session_participants_id, p.user_id, p.user_name, p.session_id, capitalize(p.status)
+    ]));
+    renderStatus();
+  }
+
+  sessionField.addEventListener('change', () => {
+    showFeedback(feedback, '');
+    loadGame().catch(error => showFeedback(feedback, error.message));
+  });
+  userField.addEventListener('change', () => {
+    showFeedback(feedback, '');
+    renderStatus();
+  });
+  handleSubmit(form, async data => {
+    if (!data.status || !game) return 'Choose an available action.';
+    const result = await request('/sessions/' + data.session_id + '/participation/' + data.user_id,
+      'PUT', { current_status: currentStatus, status: data.status });
+    await loadGame();
+    return 'Status saved as ' + capitalize(result.status) + '.';
+  });
+}
+
+function setupSearch(form) {
+  const count = document.getElementById('result-count');
+  const empty = document.getElementById('search-empty');
+  const feedback = document.getElementById('search-response');
+  const table = document.querySelector('#search-results tbody');
+  let searchNumber = 0;
+
+  function restoreFilters() {
+    const params = new URLSearchParams(location.search);
+    for (const name of ['sport_id', 'location_id', 'session_name']) {
+      field(form, name).value = params.get(name) ?? '';
+    }
+  }
+
+  async function search(updateUrl = false) {
+    const number = ++searchNumber;
+    const params = new URLSearchParams(Object.entries(values(form)).filter(([, value]) => value));
+    if (updateUrl) history.replaceState(null, '', location.pathname + (params.size ? '?' + params : ''));
+    empty.classList.remove('shown');
+    renderRows(table, []);
+    showFeedback(feedback, '');
+    count.textContent = 'Loading…';
+    try {
+      const rows = await request('/search?' + params);
+      if (number !== searchNumber) return;
+      renderRows(table, rows.map(g => [
+        g.session_id, g.session_name, g.sport_name, g.home_team + ' vs ' + g.away_team, g.location_name, 'Public'
+      ]));
+      count.textContent = rows.length + (rows.length === 1 ? ' game found' : ' games found');
+      empty.classList.toggle('shown', rows.length === 0);
+    } catch (error) {
+      if (number !== searchNumber) return;
+      count.textContent = 'Search unavailable';
+      showFeedback(feedback, error.message);
+    }
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    search(true);
+  });
+  form.addEventListener('reset', () => setTimeout(() => search(true), 0));
+  restoreFilters();
+  return search();
+}
+
+async function initialize(formsOnPage, search) {
+  const options = await request('/options');
+  for (const select of document.querySelectorAll('select[name=sport_id], select[name=pref_sport_id]')) {
+    populate(select, options.sports, s => s.sport_id, s => s.sport_name);
+  }
+  for (const select of document.querySelectorAll('select[name=location_id]')) {
+    populate(select, options.locations, l => l.location_id, l => l.location_name);
+  }
+  for (const select of document.querySelectorAll('select[name=user_id], select[name=owner_user_id]')) {
+    populate(select, options.players, p => p.user_id, p => p.user_name);
+  }
+
+  if (forms.membership) {
+    populate(field(forms.membership, 'team_id'), options.teams, t => t.team_id, t => t.team_name);
+    renderRows(document.getElementById('directory-rows'), options.teams.map(t => [
+      t.team_id, t.team_name, t.sport_name, t.owner_user_id + ' · ' + t.owner_name, t.member_ids ?? '—'
+    ]));
+  }
+  if (forms.location) {
+    renderRows(document.getElementById('directory-rows'), options.locations.map(l => [
+      l.location_id, l.location_name, l.location_availability ? 'Available' : 'Unavailable',
+      l.opening_time.slice(0, 5), l.closing_time.slice(0, 5)
+    ]));
+  }
+
+  for (const name of ['profile', 'team', 'membership', 'location']) {
+    if (forms[name]) handleSubmit(forms[name], () => 'Preview validated. Database unchanged.');
+  }
+  if (forms.session) await setupSessions(options);
+  if (forms.participation) await setupParticipation(forms.participation);
+  if (search) await setupSearch(search);
+
+  for (const form of formsOnPage) form.querySelector('button[type=submit]').disabled = false;
+}
+
+const search = document.getElementById('search-form');
+const formsOnPage = [...Object.values(forms), ...(search ? [search] : [])];
+if (formsOnPage.length) {
+  for (const form of formsOnPage) form.querySelector('button[type=submit]').disabled = true;
+  initialize(formsOnPage, search).catch(error => {
+    for (const form of formsOnPage) {
+      showFeedback(document.getElementById(form.dataset.feedback || 'search-response'), error.message);
+    }
+    if (search) document.getElementById('result-count').textContent = 'Search unavailable';
+  });
+}

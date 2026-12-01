@@ -24,18 +24,22 @@
       <div><h1>Your profile</h1><p>Enter your player details and preferred sport.</p></div>
     </section>
 <div class="two-col">
-<section class="card"><h2>Profile info</h2><p class="subtle">Update your account details and sports preferences.</p>
+<section class="card"><h2>Profile info</h2><p class="subtle">Preview account details and sport preferences.</p>
 <form data-form="profile" data-feedback="profile-response" action="#" method="get">
 <div class="form-grid">
 <div class="field full"><label for="user_name">Username *</label><input id="user_name" name="user_name" maxlength="100" placeholder="e.g. alexmorgan" required></div>
-<div class="field"><label for="pref_sport_id">Primary sport</label><select id="pref_sport_id" name="pref_sport_id"><option value="">None</option><option value="1">Soccer</option><option value="2">Basketball</option><option value="3">Volleyball</option><option value="4">Tennis</option></select></div>
+<div class="field"><label for="pref_sport_id">Primary sport</label><select id="pref_sport_id" name="pref_sport_id"><option value="">None</option></select></div>
 <div class="field"><label for="state">State</label><input id="state" name="state" maxlength="50" placeholder="e.g. TX"></div>
 <div class="field"><label for="age">Age</label><input id="age" name="age" type="number" min="1" max="120" placeholder="21"></div>
 <div class="field"><label for="experience_level">Skill level *</label><select id="experience_level" name="experience_level" required><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></div>
 
-</div><div class="form-actions"><button class="btn primary" type="submit">Save</button><button class="btn ghost" type="reset">Reset</button></div>
+</div><div class="form-actions"><button class="btn primary" type="submit">Validate preview</button><button class="btn ghost" type="reset">Reset</button></div>
 <div id="profile-response" class="form-response" role="status" aria-live="polite"></div></form></section>
-<aside class="card"><h2>Player details</h2><div class="details"><div class="detail"><b>Player ID</b><span>101</span></div><div class="detail"><b>Username</b><span>alexmorgan</span></div><div class="detail"><b>Favorite sport</b><span>1 · Soccer</span></div><div class="detail"><b>Location</b><span>Texas</span></div><div class="detail"><b>Role</b><span>player</span></div><div class="detail"><b>Age / experience</b><span>21 / intermediate</span></div></div>
+<aside class="card"><h2>Profile fields</h2>
+<div class="details">
+  <div class="detail"><b>Preferred sport</b><span>Choose from GreatRec’s sport directory.</span></div>
+  <div class="detail"><b>Experience</b><span>Choose beginner, intermediate, or advanced.</span></div>
+</div>
 </aside></div>
     <footer class="footer"><span>© 2026 GreatRec</span></footer>
   </main>

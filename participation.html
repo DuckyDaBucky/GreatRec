@@ -21,36 +21,34 @@
   </div></header>
   <main class="container">
     <section class="page-head">
-      <div><h1>Your game status</h1><p>Respond to game invitations and update your participation status.</p></div>
+      <div><h1>Game participation</h1><p>Respond to game invitations and update your participation status.</p></div>
     </section>
 <div class="cards-2"><section class="card"><h2>Update participation</h2>
-<p class="subtle">Try different participation states for the sample public game shown here. An invitation is required to access a private session.</p>
+<p class="subtle">Choose a game and player to see their current status and available actions.</p>
 <form data-form="participation" data-feedback="participation-response" action="#" method="get">
   <div class="form-grid">
     <div class="field">
-      <label for="current-status">Starting status</label>
-      <select id="current-status" name="current_status">
-        <option value="invited">Invited</option>
-        <option value="joined">Joined</option>
-        <option value="none">No invitation (public game)</option>
-        <option value="declined">Declined</option>
-        <option value="left">Left</option>
-      </select>
+      <label for="participant-session">Session *</label>
+      <select id="participant-session" name="session_id" required><option value="">Select session</option></select>
+    </div>
+    <div class="field">
+      <label for="participant-player">Player *</label>
+      <select id="participant-player" name="user_id" required><option value="">Select player</option></select>
+    </div>
+    <div class="field">
+      <b>Current status</b>
+      <span id="current-status" aria-live="polite">Choose a session and player</span>
     </div>
     <div class="field">
       <label for="status">Action *</label>
-      <select id="status" name="status" required>
-        <option value="">Select action</option>
-        <option value="joined">Accept invitation</option>
-        <option value="declined">Decline invitation</option>
-      </select>
+      <select id="status" name="status" required disabled><option value="">Select action</option></select>
     </div>
   </div>
   <div class="form-actions"><button class="btn primary" type="submit">Update status</button></div>
   <div id="participation-response" class="form-response" role="status" aria-live="polite"></div>
 </form>
-</section><aside class="card"><h2>Game at a glance</h2><div class="details"><div class="detail"><b>Session</b><span>201 · Wednesday Soccer Pickup</span></div><div class="detail"><b>Sport</b><span>Soccer</span></div><div class="detail"><b>Teams</b><span>Northside FC vs Eastfield United</span></div><div class="detail"><b>Location</b><span>Northside Field</span></div><div class="detail"><b>Visibility</b><span><span class="tag">Public</span></span></div></div></aside></div>
-<section class="section card"><div class="section-header"><h2>Sample participants</h2></div><p class="legend">Sample data. Participant statuses will come from the database.</p><div class="table-scroll"><table><thead><tr><th>Registration ID</th><th>User ID</th><th>User</th><th>Session ID</th><th>Status</th></tr></thead><tbody><tr><td>501</td><td>101</td><td>Alex Morgan</td><td>201</td><td><span class="tag">Joined</span></td></tr><tr><td>502</td><td>102</td><td>Jordan Lee</td><td>201</td><td><span class="tag gold">Invited</span></td></tr><tr><td>503</td><td>103</td><td>Riley Chen</td><td>201</td><td><span class="tag gray">Declined</span></td></tr></tbody></table></div></section>
+</section><aside class="card"><h2>Game at a glance</h2><div class="details" id="game-details"></div></aside></div>
+<section class="section card"><div class="section-header"><h2>Session participants</h2></div><p class="legend">Select a session to view its registrations.</p><div class="table-scroll"><table><thead><tr><th>Registration ID</th><th>User ID</th><th>User</th><th>Session ID</th><th>Status</th></tr></thead><tbody id="participant-rows"></tbody></table></div></section>
     <footer class="footer"><span>© 2026 GreatRec</span></footer>
   </main>
 </body>
