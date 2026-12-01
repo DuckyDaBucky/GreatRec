@@ -82,6 +82,18 @@ ORDER BY s.sport_name, t.team_name;
 
 In the app, open **Teams** to see the full list. On **Sessions**, choose the sport first, then select its home and away teams. Refresh the page after adding seeds while the app is open.
 
+### Update an existing database for team invitations
+
+If you previously installed GreatRec, use your MySQL admin account to add the team column once. From the `database/` folder, open `mysql`, then run the schema change if the column is missing. Run the grant once the account and column are in place.
+
+```sql
+USE greatrec_demo;
+SOURCE add-invitation-team.sql
+GRANT UPDATE (team_id) ON greatrec_demo.SESSION_PARTICIPANTS TO 'greatrec_app'@'localhost';
+```
+
+The update preserves the games, rosters, and registrations you already have. Earlier registrations remain unassigned. Fresh installations get the column from `create.sql`.
+
 ### 3. Create the local app account
 
 Still at `mysql>`, replace `REPLACE_WITH_YOUR_OWN_PASSWORD` below with a strong local password. A random string of letters and numbers is easy to copy into `.env`.
@@ -94,7 +106,7 @@ GRANT SELECT (user_id, user_name) ON greatrec_demo.USERS TO 'greatrec_app'@'loca
 GRANT SELECT ON greatrec_demo.TEAM TO 'greatrec_app'@'localhost';
 GRANT SELECT ON greatrec_demo.TEAM_PARTICIPANTS TO 'greatrec_app'@'localhost';
 GRANT SELECT, INSERT, DELETE ON greatrec_demo.GAME_SESSION TO 'greatrec_app'@'localhost';
-GRANT SELECT, INSERT, UPDATE (status) ON greatrec_demo.SESSION_PARTICIPANTS TO 'greatrec_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE (status, team_id) ON greatrec_demo.SESSION_PARTICIPANTS TO 'greatrec_app'@'localhost';
 ```
 
 If you already have the GreatRec app account and its password, use those credentials. Type `exit` to return to your shell.

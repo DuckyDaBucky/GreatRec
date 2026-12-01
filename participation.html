@@ -24,7 +24,7 @@
       <div><h1>Game participation</h1><p>Respond to game invitations and update your participation status.</p></div>
     </section>
 <div class="cards-2"><section class="card"><h2>Update participation</h2>
-<p class="subtle">Choose a game and player to see their current status and available actions.</p>
+<p class="subtle">Choose a game and player to update their team or participation status.</p>
 <form data-form="participation" data-feedback="participation-response" action="#" method="get">
   <div class="form-grid">
     <div class="field">
@@ -40,6 +40,10 @@
       <span id="current-status" aria-live="polite">Choose a session and player</span>
     </div>
     <div class="field">
+      <label for="participant-team">Team for this game</label>
+      <select id="participant-team" name="team_id" disabled><option value="">Choose a session and player</option></select>
+    </div>
+    <div class="field">
       <label for="status">Action *</label>
       <select id="status" name="status" required disabled><option value="">Select action</option></select>
     </div>
@@ -48,7 +52,7 @@
   <div id="participation-response" class="form-response" role="status" aria-live="polite"></div>
 </form>
 </section><aside class="card"><h2>Game at a glance</h2><div class="details" id="game-details"></div></aside></div>
-<section class="section card"><div class="section-header"><h2>Session participants</h2></div><p class="legend">Select a session to view its registrations.</p><div class="table-scroll"><table><thead><tr><th>Registration ID</th><th>User ID</th><th>User</th><th>Session ID</th><th>Status</th></tr></thead><tbody id="participant-rows"></tbody></table></div></section>
+<section class="section card"><div class="section-header"><h2>Session participants</h2></div><p class="legend">Select a session to view its registrations.</p><div class="table-scroll"><table><thead><tr><th>Registration ID</th><th>User ID</th><th>User</th><th>Session ID</th><th>Team</th><th>Status</th></tr></thead><tbody id="participant-rows"></tbody></table></div></section>
     <footer class="footer"><span>© 2026 GreatRec</span></footer>
   </main>
 </body>

@@ -37,10 +37,11 @@ ORDER BY g.session_id DESC;
 -- Participation (participation.html). Leave the ID NULL to show all registrations.
 SET @session_id = NULL;
 SELECT p.session_participants_id, g.session_id, g.session_name,
-       u.user_id, u.user_name, p.status
+       u.user_id, u.user_name, t.team_name AS assigned_team, p.status
 FROM SESSION_PARTICIPANTS AS p
 JOIN GAME_SESSION AS g ON g.session_id = p.session_id
 JOIN USERS AS u ON u.user_id = p.user_id
+LEFT JOIN TEAM AS t ON t.team_id = p.team_id
 WHERE @session_id IS NULL OR g.session_id = @session_id
 ORDER BY g.session_id DESC, p.session_participants_id;
 

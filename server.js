@@ -46,7 +46,7 @@ function id(value) {
 }
 
 const sessionQuery = `
-  SELECT g.session_id, g.session_name, g.is_public, s.sport_name, l.location_name,
+  SELECT g.session_id, g.session_name, g.is_public, g.team1_id, g.team2_id, s.sport_name, l.location_name,
          home.team_name AS home_team, away.team_name AS away_team
   FROM GAME_SESSION AS g
   JOIN SPORTS AS s ON s.sport_id = g.sport_id
@@ -89,7 +89,7 @@ app.get('/api/search', async (req, res) => {
 });
 
 app.get('/api/sessions', async (req, res) => {
-  res.json(await execute('SELECT session_id, session_name, is_public FROM GAME_SESSION ORDER BY session_id DESC'));
+  res.json(await execute(`${sessionQuery} ORDER BY g.session_id DESC`));
 });
 
 app.post('/api/sessions', async (req, res) => {
@@ -116,24 +116,34 @@ app.get('/api/sessions/:sessionId/participation', async (req, res) => {
   const [session] = await execute(`${sessionQuery} WHERE g.session_id = ?`, [sessionId]);
   if (!session) reject(404, 'That game no longer exists.');
   const participants = await execute(`
-    SELECT p.session_participants_id, p.user_id, u.user_name, p.session_id, p.status
+    SELECT p.session_participants_id, p.user_id, u.user_name, p.session_id, p.status,
+           p.team_id, t.team_name
     FROM SESSION_PARTICIPANTS AS p
     JOIN USERS AS u ON u.user_id = p.user_id
+    LEFT JOIN TEAM AS t ON t.team_id = p.team_id
     WHERE p.session_id = ? ORDER BY p.session_participants_id`, [sessionId]);
   res.json({ session, participants });
 });
 
 app.post('/api/sessions/:sessionId/participation', async (req, res) => {
-  await execute(`INSERT INTO SESSION_PARTICIPANTS (status, user_id, session_id)
-                 VALUES ('invited', ?, ?)`, [id(req.body?.user_id), id(req.params.sessionId)]);
+  const { user_id, team_id } = req.body ?? {};
+  const teamId = id(team_id);
+  const result = await execute(`
+    INSERT INTO SESSION_PARTICIPANTS (status, user_id, session_id, team_id)
+    SELECT 'invited', ?, session_id, ?
+    FROM GAME_SESSION
+    WHERE session_id = ? AND ? IN (team1_id, team2_id)`,
+  [id(user_id), teamId, id(req.params.sessionId), teamId]);
+  if (!result.affectedRows) reject(422, 'Choose the home or away team for this game.');
   res.status(201).json({ status: 'invited' });
 });
 
 app.put('/api/sessions/:sessionId/participation/:userId', async (req, res) => {
   const sessionId = id(req.params.sessionId);
   const userId = id(req.params.userId);
-  const { status, current_status } = req.body ?? {};
-  const [game] = await execute('SELECT is_public FROM GAME_SESSION WHERE session_id = ?', [sessionId]);
+  const { status, current_status, team_id } = req.body ?? {};
+  const [game] = await execute(
+    'SELECT is_public, team1_id, team2_id FROM GAME_SESSION WHERE session_id = ?', [sessionId]);
   if (!game) reject(404, 'That game no longer exists.');
   const allowed = {
     invited: ['joined', 'declined'],
@@ -142,20 +152,28 @@ app.put('/api/sessions/:sessionId/participation/:userId', async (req, res) => {
     left: game.is_public ? ['joined'] : [],
     none: game.is_public ? ['joined'] : []
   };
-  if (!Object.hasOwn(allowed, current_status) || !allowed[current_status].includes(status)) {
+  const savingTeamOnly = status === 'keep' && current_status !== 'none' && team_id !== undefined;
+  if (!Object.hasOwn(allowed, current_status) || (!savingTeamOnly && !allowed[current_status].includes(status))) {
     reject(422, 'That participation change is unavailable.');
+  }
+  const nextStatus = savingTeamOnly ? current_status : status;
+  const teamId = team_id == null || team_id === '' ? null : id(team_id);
+  if (teamId !== null && ![game.team1_id, game.team2_id].includes(teamId)) {
+    reject(422, 'Choose the home or away team for this game.');
   }
 
   if (current_status === 'none') {
-    await execute('INSERT INTO SESSION_PARTICIPANTS (status, user_id, session_id) VALUES (?, ?, ?)',
-      [status, userId, sessionId]);
+    await execute('INSERT INTO SESSION_PARTICIPANTS (status, user_id, session_id, team_id) VALUES (?, ?, ?, ?)',
+      [nextStatus, userId, sessionId, teamId]);
   } else {
-    const result = await execute(
-      'UPDATE SESSION_PARTICIPANTS SET status = ? WHERE session_id = ? AND user_id = ? AND status = ?',
-      [status, sessionId, userId, current_status]);
+    const result = await execute(`
+      UPDATE SESSION_PARTICIPANTS
+      SET status = ?, team_id = IF(?, ?, team_id)
+      WHERE session_id = ? AND user_id = ? AND status = ?`,
+    [nextStatus, team_id !== undefined, teamId, sessionId, userId, current_status]);
     if (!result.affectedRows) reject(409, 'The status changed. Reload the game details and try again.');
   }
-  res.json({ status });
+  res.json({ status: nextStatus });
 });
 
 for (const file of [

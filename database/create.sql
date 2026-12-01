@@ -104,12 +104,14 @@ CREATE TABLE TEAM_PARTICIPANTS (
 );
 
 -- SESSION_PARTICIPANTS: which users registered for which game sessions,
--- with their status. Deleting a user or a session removes the registrations.
+-- with their status and optional team for that game.
+-- Deleting a user or a session removes the registrations.
 CREATE TABLE SESSION_PARTICIPANTS (
     session_participants_id INT         NOT NULL AUTO_INCREMENT,
     status                  VARCHAR(20) NOT NULL DEFAULT 'invited',
     user_id                 INT         NOT NULL,
     session_id              INT         NOT NULL,
+    team_id                 INT         NULL DEFAULT NULL,
     PRIMARY KEY (session_participants_id),
     CONSTRAINT chk_participant_status
         CHECK (status IN ('invited', 'joined', 'declined', 'left')),
@@ -117,7 +119,9 @@ CREATE TABLE SESSION_PARTICIPANTS (
     CONSTRAINT fk_session_participant_user FOREIGN KEY (user_id)
         REFERENCES USERS(user_id) ON DELETE CASCADE ON UPDATE RESTRICT,
     CONSTRAINT fk_session_participant_session FOREIGN KEY (session_id)
-        REFERENCES GAME_SESSION(session_id) ON DELETE CASCADE ON UPDATE RESTRICT
+        REFERENCES GAME_SESSION(session_id) ON DELETE CASCADE ON UPDATE RESTRICT,
+    CONSTRAINT fk_session_participant_team FOREIGN KEY (team_id)
+        REFERENCES TEAM(team_id) ON DELETE SET NULL ON UPDATE RESTRICT
 );
 
 -- Triggers: cross-table sport consistency

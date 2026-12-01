@@ -13,6 +13,10 @@ npm start
 
 Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
+For an existing installation, follow the [team invitation database upgrade](database/README.md#update-an-existing-database-for-team-invitations).
+
+In **Sessions**, choose a game, player, and home or away team when inviting. On **Participation**, select **Save team only** to change a player’s team and keep their current status.
+
 ## Browse the database visually
 
 Run `npm run db:studio`, then open [Drizzle Studio](https://local.drizzle.studio).
@@ -84,15 +88,16 @@ ORDER BY g.session_id DESC;
 
 ### Participation
 
-List players’ registrations and their status across all games. Set `@session_id` to a game ID to see its registrations.
+List players’ registrations, assigned teams, and status across all games. Earlier invitations can have a blank team. Set `@session_id` to a game ID to see its registrations.
 
 ```sql
 SET @session_id = NULL;
 SELECT p.session_participants_id, g.session_id, g.session_name,
-       u.user_id, u.user_name, p.status
+       u.user_id, u.user_name, t.team_name AS assigned_team, p.status
 FROM SESSION_PARTICIPANTS AS p
 JOIN GAME_SESSION AS g ON g.session_id = p.session_id
 JOIN USERS AS u ON u.user_id = p.user_id
+LEFT JOIN TEAM AS t ON t.team_id = p.team_id
 WHERE @session_id IS NULL OR g.session_id = @session_id
 ORDER BY g.session_id DESC, p.session_participants_id;
 ```

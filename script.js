@@ -59,12 +59,31 @@ function handleSubmit(form, run) {
 
 async function setupSessions(options) {
   const { session, invite, delete: remove } = forms;
+  const inviteSession = field(invite, 'session_id');
+  const inviteTeam = field(invite, 'team_id');
+  let games = [];
+
+  function loadInviteTeams() {
+    const game = games.find(g => String(g.session_id) === inviteSession.value);
+    const sides = game ? [
+      { teamId: game.team1_id, label: 'Home: ' + game.home_team },
+      { teamId: game.team2_id, label: 'Away: ' + game.away_team }
+    ] : [];
+    populate(inviteTeam, sides, side => side.teamId, side => side.label);
+    inviteTeam.options[0].textContent = game ? 'Select a team' : 'Select a session first';
+  }
+
   const loadSessions = async () => {
-    const games = await request('/sessions');
+    games = await request('/sessions');
     for (const form of [invite, remove]) {
       populate(field(form, 'session_id'), games, g => g.session_id, g => g.session_name + ' (#' + g.session_id + ')');
     }
+    loadInviteTeams();
   };
+  inviteSession.addEventListener('change', () => {
+    inviteTeam.value = '';
+    loadInviteTeams();
+  });
 
   function loadTeams() {
     const sport = field(session, 'sport_id').value;
@@ -85,11 +104,16 @@ async function setupSessions(options) {
     const game = await request('/sessions', 'POST', data);
     session.reset();
     await loadSessions();
-    field(invite, 'session_id').value = game.session_id;
+    inviteSession.value = game.session_id;
+    inviteTeam.value = '';
+    loadInviteTeams();
     return 'Created ' + data.session_name.trim() + ' (#' + game.session_id + ').';
   });
   handleSubmit(invite, async data => {
-    await request('/sessions/' + data.session_id + '/participation', 'POST', { user_id: data.user_id });
+    await request('/sessions/' + data.session_id + '/participation', 'POST', {
+      user_id: data.user_id,
+      team_id: data.team_id
+    });
     return 'Player status saved as Invited.';
   });
   handleSubmit(remove, async data => {
@@ -115,6 +139,8 @@ async function setupParticipation(form) {
   const userField = field(form, 'user_id');
   const action = field(form, 'status');
   const statusLabel = document.getElementById('current-status');
+  const teamField = field(form, 'team_id');
+  const submit = form.querySelector('button[type=submit]');
   const detailPanel = document.getElementById('game-details');
   const table = document.getElementById('participant-rows');
   const feedback = document.getElementById(form.dataset.feedback);
@@ -125,12 +151,24 @@ async function setupParticipation(form) {
   populate(sessionField, games, g => g.session_id, g => g.session_name + ' (#' + g.session_id + ')');
 
   function renderStatus() {
-    currentStatus = game?.participants.find(p => String(p.user_id) === userField.value)?.status ?? 'none';
+    const participant = game?.participants.find(p => String(p.user_id) === userField.value);
+    currentStatus = participant?.status ?? 'none';
     const ready = game && userField.value;
     const actions = ready && (game.session.is_public || ['invited', 'joined'].includes(currentStatus))
-      ? participationActions[currentStatus] : [];
+      ? [...participationActions[currentStatus]] : [];
+    if (participant) actions.push(['keep', 'Save team only']);
+
+    teamField.disabled = !actions.length;
+    teamField.replaceChildren(new Option(ready ? 'Unassigned' : 'Choose a session and player', ''));
+    if (ready) {
+      const { team1_id, team2_id, home_team, away_team } = game.session;
+      teamField.append(new Option('Home: ' + home_team, team1_id), new Option('Away: ' + away_team, team2_id));
+      teamField.value = participant?.team_id ?? '';
+    }
+
     action.replaceChildren(new Option('Select action', ''), ...actions.map(([value, label]) => new Option(label, value)));
     action.disabled = !actions.length;
+    submit.textContent = 'Update status';
     statusLabel.textContent = ready
       ? (currentStatus === 'none' ? 'No registration' : capitalize(currentStatus))
       : 'Choose a session and player';
@@ -164,7 +202,7 @@ async function setupParticipation(form) {
       detailPanel.append(detail);
     }
     renderRows(table, participants.map(p => [
-      p.session_participants_id, p.user_id, p.user_name, p.session_id, capitalize(p.status)
+      p.session_participants_id, p.user_id, p.user_name, p.session_id, p.team_name ?? 'Unassigned', capitalize(p.status)
     ]));
     renderStatus();
   }
@@ -177,12 +215,15 @@ async function setupParticipation(form) {
     showFeedback(feedback, '');
     renderStatus();
   });
+  action.addEventListener('change', () => {
+    submit.textContent = action.value === 'keep' ? 'Save team' : 'Update status';
+  });
   handleSubmit(form, async data => {
     if (!data.status || !game) return 'Choose an available action.';
     const result = await request('/sessions/' + data.session_id + '/participation/' + data.user_id,
-      'PUT', { current_status: currentStatus, status: data.status });
+      'PUT', { current_status: currentStatus, status: data.status, team_id: data.team_id });
     await loadGame();
-    return 'Status saved as ' + capitalize(result.status) + '.';
+    return data.status === 'keep' ? 'Team saved.' : 'Status saved as ' + capitalize(result.status) + '.';
   });
 }
 
