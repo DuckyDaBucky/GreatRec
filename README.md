@@ -21,11 +21,11 @@ Open MySQL with `mysql -u root -p` (omit `-p` if your local root account has no 
 USE greatrec_demo;
 ```
 
-Copy any block below into MySQL. These queries only read data. You can also run them together using [database/page-queries.sql](database/page-queries.sql).
+Copy any block below. Each block starts with no filters, so it shows all relevant rows by default. The queries only read table data. Run the full set with [database/page-queries.sql](database/page-queries.sql).
 
 ### Home
 
-Count public games, teams, and available venues. This is a database summary for the Home page.
+Count public games, teams, and available venues.
 
 ```sql
 SELECT
@@ -36,34 +36,29 @@ SELECT
 
 ### Profile
 
-List sports for the dropdown and look up a sample player. The Profile form is a validation preview.
+List sports and player profiles. Set `@player_id` to a user ID to look up one player. The website’s Profile form is a validation preview.
 
 ```sql
 SELECT sport_id, sport_name
 FROM SPORTS
 ORDER BY sport_name;
 
--- Profile lookup for the demo. The current profile form is a validation preview.
-SET @player_id = 2; -- Jamie Lee in the seed data.
+-- Optional filter. Leave NULL to show all players.
+SET @player_id = NULL;
 SELECT u.user_id, u.user_name, u.state, u.age, u.experience_level,
        s.sport_name AS preferred_sport
 FROM USERS AS u
 LEFT JOIN SPORTS AS s ON s.sport_id = u.pref_sport_id
-WHERE u.user_id = @player_id;
+WHERE @player_id IS NULL OR u.user_id = @player_id
+ORDER BY u.user_name, u.user_id;
 ```
 
 ### Sessions
 
-List games and show the sport, teams, and venue for a specific game. Use the session ID shown in the browser.
+List all games, including private games, with their sport, teams, and venue. Set `@session_id` to a game ID to see one game.
 
 ```sql
-SELECT session_id, session_name, is_public
-FROM GAME_SESSION
-ORDER BY session_id DESC;
-
--- Replace 1 with the ID the browser displays after you create a demo game.
--- Run this SELECT again after deleting that game. It should return no rows.
-SET @session_id = 1;
+SET @session_id = NULL;
 SELECT g.session_id, g.session_name, g.is_public, s.sport_name,
        h.team_name AS home_team, a.team_name AS away_team, l.location_name
 FROM GAME_SESSION AS g
@@ -71,21 +66,23 @@ JOIN SPORTS AS s ON s.sport_id = g.sport_id
 JOIN TEAM AS h ON h.team_id = g.team1_id
 JOIN TEAM AS a ON a.team_id = g.team2_id
 JOIN LOCATIONS AS l ON l.location_id = g.location_id
-WHERE g.session_id = @session_id;
+WHERE @session_id IS NULL OR g.session_id = @session_id
+ORDER BY g.session_id DESC;
 ```
 
 ### Participation
 
-Show who is registered and their current status. Use the same session ID before and after a browser update.
+List players’ registrations and their status across all games. Set `@session_id` to a game ID to see its registrations.
 
 ```sql
-SET @session_id = 1; -- Replace 1 with your session ID.
--- in the browser. After deleting the game, this query should also return no rows.
-SELECT p.session_participants_id, p.session_id, u.user_id, u.user_name, p.status
+SET @session_id = NULL;
+SELECT p.session_participants_id, g.session_id, g.session_name,
+       u.user_id, u.user_name, p.status
 FROM SESSION_PARTICIPANTS AS p
+JOIN GAME_SESSION AS g ON g.session_id = p.session_id
 JOIN USERS AS u ON u.user_id = p.user_id
-WHERE p.session_id = @session_id
-ORDER BY p.session_participants_id;
+WHERE @session_id IS NULL OR g.session_id = @session_id
+ORDER BY g.session_id DESC, p.session_participants_id;
 ```
 
 ### Teams
@@ -116,13 +113,12 @@ ORDER BY location_name;
 
 ### Search
 
-Find public games by sport, venue, and keyword. Set an ID to `NULL` or the keyword to an empty string to clear that filter.
+List public games. To narrow the results, set a sport ID, a location ID, or a title keyword at the top of the block.
 
 ```sql
--- Soccer at North Field uses sport 1 and location 1 in the supplied seed.
-SET @search_sport_id = 1;
-SET @search_location_id = 1;
-SET @search_keyword = 'Soccer';
+SET @search_sport_id = NULL;
+SET @search_location_id = NULL;
+SET @search_keyword = '';
 SELECT g.session_id, g.session_name, s.sport_name, l.location_name,
        h.team_name AS home_team, a.team_name AS away_team
 FROM GAME_SESSION AS g
