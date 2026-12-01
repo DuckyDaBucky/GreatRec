@@ -23,32 +23,38 @@
     <section class="page-head">
       <div><h1>Game participation</h1><p>Respond to game invitations and update your participation status.</p></div>
     </section>
-<div class="cards-2"><section class="card"><h2>Update participation</h2>
-<p class="subtle">Choose a game and player to see their current status and available actions.</p>
-<form data-form="participation" data-feedback="participation-response" action="#" method="get">
-  <div class="form-grid">
-    <div class="field">
-      <label for="participant-session">Session *</label>
-      <select id="participant-session" name="session_id" required><option value="">Select session</option></select>
+<section class="card demo-context" aria-labelledby="demo-heading">
+  <h2 id="demo-heading">Choose a demo player</h2>
+  <p class="subtle">This demo lets you switch players to explore invitations and participation. This is a simulated identity, not a sign-in.</p>
+  <form id="participation-form" data-form="participation" data-feedback="participation-response">
+    <div class="form-grid">
+      <div class="field">
+        <label for="participant-player">Demo player</label>
+        <select id="participant-player" name="user_id" required><option value="">Choose a player…</option></select>
+      </div>
+      <div class="field">
+        <label for="participant-session">Game</label>
+        <select id="participant-session" name="session_id" required disabled><option value="">Choose a player first</option></select>
+      </div>
     </div>
-    <div class="field">
-      <label for="participant-player">Player *</label>
-      <select id="participant-player" name="user_id" required><option value="">Select player</option></select>
-    </div>
-    <div class="field">
-      <b>Current status</b>
-      <span id="current-status" aria-live="polite">Choose a session and player</span>
-    </div>
-    <div class="field">
-      <label for="status">Action *</label>
-      <select id="status" name="status" required disabled><option value="">Select action</option></select>
-    </div>
-  </div>
-  <div class="form-actions"><button class="btn primary" type="submit">Update status</button></div>
-  <div id="participation-response" class="form-response" role="status" aria-live="polite"></div>
-</form>
-</section><aside class="card"><h2>Game at a glance</h2><div class="details" id="game-details"></div></aside></div>
-<section class="section card"><div class="section-header"><h2>Session participants</h2></div><p class="legend">Select a session to view its registrations.</p><div class="table-scroll"><table><thead><tr><th>Registration ID</th><th>User ID</th><th>User</th><th>Session ID</th><th>Status</th></tr></thead><tbody id="participant-rows"></tbody></table></div></section>
+    <p id="demo-identity" class="legend" aria-live="polite">Choose a player to get started.</p>
+  </form>
+</section>
+<div class="cards-2 section">
+  <section class="card" aria-labelledby="participation-heading">
+    <h2 id="participation-heading">Your participation</h2>
+    <p id="current-status" class="participation-status" aria-live="polite">Choose a player and game</p>
+    <p id="participation-guidance" class="subtle">Your available actions will appear here.</p>
+    <div id="participation-actions" class="form-actions" aria-label="Participation actions"></div>
+    <div id="participation-response" class="form-response" role="status" aria-live="polite"></div>
+  </section>
+  <aside class="card"><h2>Game at a glance</h2><div class="details" id="game-details"><p class="subtle">Choose a game to see its teams, location, and visibility.</p></div></aside>
+</div>
+<section class="section card" aria-labelledby="roster-heading">
+  <div class="section-header"><h2 id="roster-heading">Game roster</h2><p id="participant-summary" class="legend" aria-live="polite">Choose a game to view its roster.</p></div>
+  <p id="participant-empty" class="subtle">No game selected.</p>
+  <div class="table-scroll"><table id="participant-table" hidden><thead><tr><th scope="col">Player</th><th scope="col">Status</th></tr></thead><tbody id="participant-rows"></tbody></table></div>
+</section>
     <footer class="footer"><span>© 2026 GreatRec</span></footer>
   </main>
 </body>

@@ -113,60 +113,140 @@ async function setupParticipation(form) {
   const games = await request('/sessions');
   const sessionField = field(form, 'session_id');
   const userField = field(form, 'user_id');
-  const action = field(form, 'status');
   const statusLabel = document.getElementById('current-status');
+  const guidance = document.getElementById('participation-guidance');
+  const actionsPanel = document.getElementById('participation-actions');
+  const identity = document.getElementById('demo-identity');
   const detailPanel = document.getElementById('game-details');
   const table = document.getElementById('participant-rows');
+  const rosterTable = document.getElementById('participant-table');
+  const summary = document.getElementById('participant-summary');
+  const empty = document.getElementById('participant-empty');
   const feedback = document.getElementById(form.dataset.feedback);
   let game;
-  let currentStatus;
+  let currentStatus = 'none';
   let loadNumber = 0;
+  let saving = false;
 
-  populate(sessionField, games, g => g.session_id, g => g.session_name + ' (#' + g.session_id + ')');
+  populate(sessionField, games, g => g.session_id, g => g.session_name + (g.is_public ? ' · Public' : ' · Private'));
+  form.addEventListener('submit', event => event.preventDefault());
 
   function renderStatus() {
-    currentStatus = game?.participants.find(p => String(p.user_id) === userField.value)?.status ?? 'none';
+    actionsPanel.replaceChildren();
     const ready = game && userField.value;
-    const actions = ready && (game.session.is_public || ['invited', 'joined'].includes(currentStatus))
-      ? participationActions[currentStatus] : [];
-    action.replaceChildren(new Option('Select action', ''), ...actions.map(([value, label]) => new Option(label, value)));
-    action.disabled = !actions.length;
+    currentStatus = game?.participants.find(p => String(p.user_id) === userField.value)?.status ?? 'none';
     statusLabel.textContent = ready
-      ? (currentStatus === 'none' ? 'No registration' : capitalize(currentStatus))
-      : 'Choose a session and player';
+      ? (currentStatus === 'none' ? 'Not registered' : capitalize(currentStatus))
+      : 'Choose a player and game';
+    if (!ready) {
+      guidance.textContent = 'Your available actions will appear here.';
+      return;
+    }
+    const actions = game.session.is_public || ['invited', 'joined'].includes(currentStatus)
+      ? participationActions[currentStatus] ?? [] : [];
+    const explanations = {
+      invited: 'You have an invitation. Accept to join the game, or decline it.',
+      joined: 'You are on the roster. You can leave this game if your plans change.',
+      none: 'This is a public game. Join to add yourself to the roster.',
+      declined: 'You declined this game. Since it is public, you can still join.',
+      left: 'You left this game. Since it is public, you can rejoin.'
+    };
+    guidance.textContent = actions.length ? explanations[currentStatus]
+      : 'This is a private game. You need an invitation to join.';
+    for (const [value, label] of actions) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = value === 'joined' ? 'btn primary' : 'btn';
+      button.textContent = label;
+      button.disabled = saving;
+      button.addEventListener('click', () => updateStatus(value));
+      actionsPanel.append(button);
+    }
   }
 
   async function loadGame() {
     const number = ++loadNumber;
     game = undefined;
     renderStatus();
-    detailPanel.replaceChildren();
+    detailPanel.textContent = 'Choose a game to see its teams, location, and visibility.';
     renderRows(table, []);
-    if (!sessionField.value) return;
-    const result = await request('/sessions/' + sessionField.value + '/participation');
-    if (number !== loadNumber) return;
-    game = result;
-    const { session, participants } = game;
-    for (const [label, value] of [
-      ['Session', session.session_id + ' · ' + session.session_name],
-      ['Sport', session.sport_name],
-      ['Teams', session.home_team + ' vs ' + session.away_team],
-      ['Location', session.location_name],
-      ['Visibility', session.is_public ? 'Public' : 'Private']
-    ]) {
-      const detail = document.createElement('div');
-      detail.className = 'detail';
-      const heading = document.createElement('b');
-      heading.textContent = label;
-      const content = document.createElement('span');
-      content.textContent = value;
-      detail.append(heading, content);
-      detailPanel.append(detail);
+    rosterTable.hidden = true;
+    empty.hidden = false;
+    empty.textContent = 'No game selected.';
+    summary.textContent = 'Choose a game to view its roster.';
+    if (!sessionField.value || !userField.value) return;
+    statusLabel.textContent = 'Loading participation…';
+    detailPanel.textContent = 'Loading game…';
+    empty.textContent = 'Loading roster…';
+    try {
+      const result = await request('/sessions/' + sessionField.value + '/participation');
+      if (number !== loadNumber) return;
+      game = result;
+      const { session, participants } = game;
+      detailPanel.replaceChildren();
+      for (const [label, value] of [
+        ['Game', session.session_name],
+        ['Sport', session.sport_name],
+        ['Teams', session.home_team + ' vs ' + session.away_team],
+        ['Location', session.location_name],
+        ['Visibility', session.is_public ? 'Public' : 'Private · invitation required']
+      ]) {
+        const detail = document.createElement('div');
+        detail.className = 'detail';
+        const heading = document.createElement('b');
+        heading.textContent = label;
+        const content = document.createElement('span');
+        content.textContent = value;
+        detail.append(heading, content);
+        detailPanel.append(detail);
+      }
+      const counts = Object.fromEntries(['joined', 'invited', 'declined', 'left'].map(status =>
+        [status, participants.filter(p => p.status === status).length]));
+      summary.textContent = `${counts.joined} joined · ${counts.invited} invited · ${counts.declined} declined · ${counts.left} left`;
+      const sorted = [...participants].sort((a, b) => a.user_name.localeCompare(b.user_name));
+      renderRows(table, sorted.map(p => [
+        p.user_name + (String(p.user_id) === userField.value ? ' (you)' : ''), capitalize(p.status)
+      ]));
+      rosterTable.hidden = !participants.length;
+      empty.hidden = Boolean(participants.length);
+      empty.textContent = 'No players have registered for this game yet.';
+      renderStatus();
+    } catch (error) {
+      if (number !== loadNumber) return;
+      statusLabel.textContent = 'Participation unavailable';
+      detailPanel.textContent = 'Game details could not be loaded. Select a game to try again.';
+      empty.textContent = 'Roster unavailable.';
+      summary.textContent = 'Unable to load registrations.';
+      throw error;
     }
-    renderRows(table, participants.map(p => [
-      p.session_participants_id, p.user_id, p.user_name, p.session_id, capitalize(p.status)
-    ]));
+  }
+
+  async function updateStatus(status) {
+    if (saving || !game || !userField.value) return;
+    const sessionId = sessionField.value;
+    const userId = userField.value;
+    const previousStatus = currentStatus;
+    saving = true;
+    sessionField.disabled = true;
+    userField.disabled = true;
     renderStatus();
+    showFeedback(feedback, 'Saving participation…');
+    try {
+      const result = await request('/sessions/' + sessionId + '/participation/' + userId,
+        'PUT', { current_status: previousStatus, status });
+      await loadGame();
+      const messages = { joined: 'You joined the game.', declined: 'Invitation declined.', left: 'You left the game.' };
+      showFeedback(feedback, messages[result.status]);
+    } catch (error) {
+      // Refresh after a conflict so the next action uses the current database status.
+      try { await loadGame(); } catch { /* Keep the original action error visible. */ }
+      showFeedback(feedback, error.message);
+    } finally {
+      saving = false;
+      userField.disabled = false;
+      sessionField.disabled = !userField.value || !games.length;
+      renderStatus();
+    }
   }
 
   sessionField.addEventListener('change', () => {
@@ -174,16 +254,17 @@ async function setupParticipation(form) {
     loadGame().catch(error => showFeedback(feedback, error.message));
   });
   userField.addEventListener('change', () => {
+    identity.textContent = userField.value
+      ? 'Demo: viewing as ' + userField.selectedOptions[0].textContent
+      : 'Choose a player to get started.';
+    sessionField.disabled = !userField.value || !games.length;
+    sessionField.options[0].textContent = !userField.value ? 'Choose a player first'
+      : games.length ? 'Choose a game…' : 'No games available';
+    if (!userField.value) sessionField.value = '';
     showFeedback(feedback, '');
-    renderStatus();
+    loadGame().catch(error => showFeedback(feedback, error.message));
   });
-  handleSubmit(form, async data => {
-    if (!data.status || !game) return 'Choose an available action.';
-    const result = await request('/sessions/' + data.session_id + '/participation/' + data.user_id,
-      'PUT', { current_status: currentStatus, status: data.status });
-    await loadGame();
-    return 'Status saved as ' + capitalize(result.status) + '.';
-  });
+  renderStatus();
 }
 
 function setupSearch(form) {
@@ -263,13 +344,13 @@ async function initialize(formsOnPage, search) {
   if (forms.participation) await setupParticipation(forms.participation);
   if (search) await setupSearch(search);
 
-  for (const form of formsOnPage) form.querySelector('button[type=submit]').disabled = false;
+  for (const form of formsOnPage) form.querySelectorAll('button[type=submit]').forEach(button => { button.disabled = false; });
 }
 
 const search = document.getElementById('search-form');
 const formsOnPage = [...Object.values(forms), ...(search ? [search] : [])];
 if (formsOnPage.length) {
-  for (const form of formsOnPage) form.querySelector('button[type=submit]').disabled = true;
+  for (const form of formsOnPage) form.querySelectorAll('button[type=submit]').forEach(button => { button.disabled = true; });
   initialize(formsOnPage, search).catch(error => {
     for (const form of formsOnPage) {
       showFeedback(document.getElementById(form.dataset.feedback || 'search-response'), error.message);
