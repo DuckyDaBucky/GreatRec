@@ -13,6 +13,18 @@ npm start
 
 Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
+## Browse the database visually
+
+Run `npm run db:studio`, then open [Drizzle Studio](https://local.drizzle.studio).
+Keep the command running while browsing. Studio connects to your existing MySQL
+database and lists its tables and records.
+
+The local setup uses a read-only `greatrec_viewer` account. Its credentials are
+stored in the ignored `.env` file as `DB_STUDIO_USER` and `DB_STUDIO_PASSWORD`;
+it uses the same database and socket settings as the app. On another computer,
+create a local viewer account with `SELECT, SHOW VIEW` on `greatrec_demo.*` and
+set those two variables before starting Studio.
+
 ## SQL queries by page
 
 Open MySQL with `mysql -u root -p` (omit `-p` if your local root account has no password). At the `mysql>` prompt, select the database once:

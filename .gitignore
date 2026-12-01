@@ -3,3 +3,4 @@ node_modules/
 .env.*
 !.env.example
 database/*.csv
+drizzle.config.ts

@@ -246,7 +246,7 @@ async function initialize(formsOnPage, search) {
   if (forms.membership) {
     populate(field(forms.membership, 'team_id'), options.teams, t => t.team_id, t => t.team_name);
     renderRows(document.getElementById('directory-rows'), options.teams.map(t => [
-      t.team_id, t.team_name, t.sport_name, t.owner_user_id + ' · ' + t.owner_name, t.member_ids ?? '—'
+      t.team_id, t.team_name, t.sport_name, t.owner_user_id + ' · ' + t.owner_name, t.member_names ?? '—'
     ]));
   }
   if (forms.location) {
