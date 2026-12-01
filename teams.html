@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GreatRec | Find games and manage teams">
+  <title>Team management | GreatRec</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="top-inner">
+    <a class="brand" href="index.html">GreatRec</a>
+    <nav aria-label="Primary navigation" class="nav"><a href="index.html">Home</a>
+<a href="profile.html">Profile</a>
+<a href="sessions.html">Sessions</a>
+<a href="participation.html">Participation</a>
+<a href="teams.html" class="active" aria-current="page">Teams</a>
+<a href="locations.html">Locations</a>
+<a href="search.html">Search</a></nav>
+  </div></header>
+  <main class="container">
+    <section class="page-head">
+      <div><h1>Team management</h1><p>Create a team and manage its roster.</p></div>
+    </section>
+<div class="cards-2"><section class="card"><h2>Create a team</h2><p class="subtle">Set up a new squad and assign team captain.</p><form data-form="team" data-feedback="team-response" action="#" method="get"><div class="form-grid">
+<div class="field full"><label for="team_name">Team name *</label><input id="team_name" name="team_name" maxlength="100" placeholder="e.g. Northside FC" required></div>
+<div class="field"><label for="owner_user_id">Captain / Owner *</label><select id="owner_user_id" name="owner_user_id" required><option value="">Select captain...</option><option value="101">101 · Alex Morgan</option><option value="102">102 · Jordan Lee</option><option value="103">103 · Riley Chen</option></select></div>
+<div class="field"><label for="sport_id">Sport *</label><select id="sport_id" name="sport_id" required><option value="">Select sport...</option><option value="1">Soccer</option><option value="2">Basketball</option><option value="3">Volleyball</option><option value="4">Tennis</option></select></div>
+</div><div class="form-actions"><button class="btn primary" type="submit">Create team</button></div><div id="team-response" class="form-response" role="status" aria-live="polite"></div></form></section>
+<section class="card"><h2>Add roster player</h2><p class="subtle">Add an active player to an existing team roster.</p><form data-form="membership" data-feedback="membership-response" action="#" method="get"><div class="form-grid">
+<div class="field full"><label for="team_id">Team *</label><select id="team_id" name="team_id" required><option value="">Select team...</option><option value="1">1 · Northside FC</option><option value="2">2 · Eastfield United</option><option value="3">3 · Court Kings</option><option value="4">4 · Downtown Hoopers</option></select></div>
+<div class="field full"><label for="user_id">Player *</label><select id="user_id" name="user_id" required><option value="">Select player...</option><option value="101">101 · Alex Morgan</option><option value="102">102 · Jordan Lee</option><option value="103">103 · Riley Chen</option></select></div>
+</div><div class="form-actions"><button class="btn primary" type="submit">Add player</button></div><div id="membership-response" class="form-response" role="status" aria-live="polite"></div></form></section></div>
+<section class="section card"><div class="section-header"><h2>Team rosters</h2></div><p class="legend">Sample data. Team rosters will come from the database.</p><div class="table-scroll"><table><thead><tr><th>Team ID</th><th>Team</th><th>Sport</th><th>Owner</th><th>Member IDs</th></tr></thead><tbody><tr><td>1</td><td><strong>Northside FC</strong></td><td>Soccer</td><td>101 · Alex Morgan</td><td>101, 103</td></tr><tr><td>2</td><td><strong>Eastfield United</strong></td><td>Soccer</td><td>102 · Jordan Lee</td><td>102</td></tr><tr><td>3</td><td><strong>Court Kings</strong></td><td>Basketball</td><td>103 · Riley Chen</td><td>103</td></tr><tr><td>4</td><td><strong>Downtown Hoopers</strong></td><td>Basketball</td><td>102 · Jordan Lee</td><td>102</td></tr></tbody></table></div></section>
+    <footer class="footer"><span>© 2026 GreatRec</span></footer>
+  </main>
+</body>
+</html>

@@ -1,32 +1,10 @@
 # GreatRec
 
-GreatRec is a CS 4347 project for finding and organizing pickup sports games. The Phase 3 dashboard uses HTML, CSS, and JavaScript. `database/` contains the separate MySQL schema and sample data from the team’s Phase 3 submission.
+GreatRec is a CS 4347 project for finding and organizing pickup sports games. This repository contains the Phase 3 dashboard in HTML, CSS, and JavaScript. Use the team’s separate MySQL setup and Phase 4 build for the live database demo.
 
 ## Open the dashboard
 
 Open `index.html` in a browser. The dashboard includes Profile, Sessions, Participation, Teams, Locations, and Search. This version filters sample rows in the browser and uses JavaScript for form validation and simulated participation updates. Use the team’s database-connected build for the graded live demo.
-
-## Set up a fresh demo database
-
-Use MySQL 8.0 or newer. In a new, empty database named `greatrec_demo`, run `create.sql` and then `load.sql` from inside `database/`. **`create.sql` drops the GreatRec tables in the selected database.** Leave your main database out of the reset. The loader uses `LOAD DATA LOCAL INFILE`, which must be enabled on the MySQL server and client.
-
-```sh
-cd database
-mysql -u YOUR_USER -p -e 'CREATE DATABASE greatrec_demo'
-mysql -u YOUR_USER -p greatrec_demo < create.sql
-mysql --local-infile=1 -u YOUR_USER -p greatrec_demo < load.sql
-```
-
-To verify that the sample sessions loaded, run this query. The original seed data returns four public sessions, including two soccer sessions.
-
-```sql
-SELECT g.session_name, s.sport_name, l.location_name
-FROM GAME_SESSION AS g
-JOIN SPORTS AS s ON s.sport_id = g.sport_id
-JOIN LOCATIONS AS l ON l.location_id = g.location_id
-WHERE g.is_public = TRUE
-ORDER BY g.session_id;
-```
 
 ## Rehearse the live TA demo
 

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GreatRec | Find games and manage teams">
+  <title>Game session form | GreatRec</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="top-inner">
+    <a class="brand" href="index.html">GreatRec</a>
+    <nav aria-label="Primary navigation" class="nav"><a href="index.html">Home</a>
+<a href="profile.html">Profile</a>
+<a href="sessions.html" class="active" aria-current="page">Sessions</a>
+<a href="participation.html">Participation</a>
+<a href="teams.html">Teams</a>
+<a href="locations.html">Locations</a>
+<a href="search.html">Search</a></nav>
+  </div></header>
+  <main class="container">
+    <section class="page-head">
+      <div><h1>Create a game</h1><p>Choose a sport and location. Assign teams now or after players join.</p></div>
+    </section>
+<div class="two-col"><section class="card"><h2>Match details</h2><p class="subtle">Enter the details for a pickup game.</p>
+<form data-form="session" data-feedback="session-response" action="#" method="get"><div class="form-grid">
+<div class="field full"><label for="session_name">Match title *</label><input id="session_name" name="session_name" maxlength="100" placeholder="e.g. Wednesday Pickup" required></div>
+<div class="field"><label for="sport_id">Sport *</label><select id="sport_id" name="sport_id" required><option value="">Select sport...</option><option value="1">Soccer</option><option value="2">Basketball</option><option value="3">Volleyball</option><option value="4">Tennis</option></select></div>
+<div class="field"><label for="location_id">Location / Facility *</label><select id="location_id" name="location_id" required><option value="">Select venue...</option><option value="1">Northside Field</option><option value="2">Central Sports Hall</option><option value="3">Westside Recreation Center</option></select></div>
+<div class="field"><label for="team1_id">Home Team (optional)</label><select id="team1_id" name="team1_id"><option value="">Assign later</option><option value="1" data-sport="1">Northside FC · Soccer</option><option value="2" data-sport="1">Eastfield United · Soccer</option><option value="3" data-sport="2">Court Kings · Basketball</option><option value="4" data-sport="2">Downtown Hoopers · Basketball</option></select></div>
+<div class="field"><label for="team2_id">Away Team (optional)</label><select id="team2_id" name="team2_id"><option value="">Assign later</option><option value="1" data-sport="1">Northside FC · Soccer</option><option value="2" data-sport="1">Eastfield United · Soccer</option><option value="3" data-sport="2">Court Kings · Basketball</option><option value="4" data-sport="2">Downtown Hoopers · Basketball</option></select></div>
+<div class="field full"><label for="is_public">Listing privacy *</label><select id="is_public" name="is_public" required><option value="1">Public (visible in search)</option><option value="0">Private (unlisted)</option></select></div>
+</div><div class="form-actions"><button type="submit" class="btn primary">Create Session</button><button type="reset" class="btn ghost">Reset</button></div><div id="session-response" class="form-response" role="status" aria-live="polite"></div></form></section>
+<aside class="card"><h2>Session options</h2><div class="details">
+<div class="detail"><b>Choose the teams</b><span>If you select both teams, choose two different teams.</span></div>
+<div class="detail"><b>Match the sport</b><span>Both teams should play the selected sport.</span></div>
+<div class="detail"><b>Pick a place</b><span>Select the venue where the game will be played.</span></div>
+<div class="detail"><b>Set visibility</b><span>Public games appear in search; private games stay hidden.</span></div>
+</div></aside></div>
+<section class="section card">
+  <h2>Invite a player</h2>
+  <p class="subtle">Preview sending an invitation for an existing game. The player’s participation status will start as Invited.</p>
+  <form data-form="invite" data-feedback="invite-response" action="#" method="get">
+    <div class="form-grid">
+      <div class="field">
+        <label for="invite-session">Session *</label>
+        <select id="invite-session" name="session_id" required>
+          <option value="">Select session</option>
+          <option value="201">Wednesday Soccer Pickup</option>
+          <option value="202">Weekend Basketball</option>
+          <option value="203">Sunday Soccer Scrimmage</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="invite-player">Player *</label>
+        <select id="invite-player" name="user_id" required>
+          <option value="">Select player</option>
+          <option value="101">Alex Morgan</option>
+          <option value="102">Jordan Lee</option>
+          <option value="103">Riley Chen</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn primary">Invite Player</button></div>
+    <div id="invite-response" class="form-response" role="status" aria-live="polite"></div>
+  </form>
+</section>
+    <footer class="footer"><span>© 2026 GreatRec</span></footer>
+  </main>
+</body>
+</html>

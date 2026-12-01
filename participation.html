@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GreatRec | Find games and manage teams">
+  <title>Session status | GreatRec</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="top-inner">
+    <a class="brand" href="index.html">GreatRec</a>
+    <nav aria-label="Primary navigation" class="nav"><a href="index.html">Home</a>
+<a href="profile.html">Profile</a>
+<a href="sessions.html">Sessions</a>
+<a href="participation.html" class="active" aria-current="page">Participation</a>
+<a href="teams.html">Teams</a>
+<a href="locations.html">Locations</a>
+<a href="search.html">Search</a></nav>
+  </div></header>
+  <main class="container">
+    <section class="page-head">
+      <div><h1>Your game status</h1><p>Respond to game invitations and update your participation status.</p></div>
+    </section>
+<div class="cards-2"><section class="card"><h2>Update participation</h2>
+<p class="subtle">Try different participation states for the sample public game shown here. An invitation is required to access a private session.</p>
+<form data-form="participation" data-feedback="participation-response" action="#" method="get">
+  <div class="form-grid">
+    <div class="field">
+      <label for="current-status">Starting status</label>
+      <select id="current-status" name="current_status">
+        <option value="invited">Invited</option>
+        <option value="joined">Joined</option>
+        <option value="none">No invitation (public game)</option>
+        <option value="declined">Declined</option>
+        <option value="left">Left</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="status">Action *</label>
+      <select id="status" name="status" required>
+        <option value="">Select action</option>
+        <option value="joined">Accept invitation</option>
+        <option value="declined">Decline invitation</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-actions"><button class="btn primary" type="submit">Update status</button></div>
+  <div id="participation-response" class="form-response" role="status" aria-live="polite"></div>
+</form>
+</section><aside class="card"><h2>Game at a glance</h2><div class="details"><div class="detail"><b>Session</b><span>201 · Wednesday Soccer Pickup</span></div><div class="detail"><b>Sport</b><span>Soccer</span></div><div class="detail"><b>Teams</b><span>Northside FC vs Eastfield United</span></div><div class="detail"><b>Location</b><span>Northside Field</span></div><div class="detail"><b>Visibility</b><span><span class="tag">Public</span></span></div></div></aside></div>
+<section class="section card"><div class="section-header"><h2>Sample participants</h2></div><p class="legend">Sample data. Participant statuses will come from the database.</p><div class="table-scroll"><table><thead><tr><th>Registration ID</th><th>User ID</th><th>User</th><th>Session ID</th><th>Status</th></tr></thead><tbody><tr><td>501</td><td>101</td><td>Alex Morgan</td><td>201</td><td><span class="tag">Joined</span></td></tr><tr><td>502</td><td>102</td><td>Jordan Lee</td><td>201</td><td><span class="tag gold">Invited</span></td></tr><tr><td>503</td><td>103</td><td>Riley Chen</td><td>201</td><td><span class="tag gray">Declined</span></td></tr></tbody></table></div></section>
+    <footer class="footer"><span>© 2026 GreatRec</span></footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GreatRec | Find games and manage teams">
+  <title>Search for games | GreatRec</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="top-inner">
+    <a class="brand" href="index.html">GreatRec</a>
+    <nav aria-label="Primary navigation" class="nav"><a href="index.html">Home</a>
+<a href="profile.html">Profile</a>
+<a href="sessions.html">Sessions</a>
+<a href="participation.html">Participation</a>
+<a href="teams.html">Teams</a>
+<a href="locations.html">Locations</a>
+<a href="search.html" class="active" aria-current="page">Search</a></nav>
+  </div></header>
+  <main class="container">
+    <section class="page-head">
+      <div><h1>Find a game</h1><p>Find public games by sport, location, or name.</p></div>
+    </section>
+<section class="card"><div class="section-header"><div><h2>Filter games</h2><p class="subtle">Filter open matches by sport, location, or keyword.</p></div></div>
+<form id="search-form" action="#" method="get"><div class="form-grid">
+<div class="field"><label for="search-sport">Sport</label><select id="search-sport" name="sport_id"><option value="">All sports</option><option value="1">Soccer</option><option value="2">Basketball</option><option value="3">Volleyball</option><option value="4">Tennis</option></select></div>
+<div class="field"><label for="search-location">Location</label><select id="search-location" name="location_id"><option value="">All locations</option><option value="1">Northside Field</option><option value="2">Central Sports Hall</option><option value="3">Westside Recreation Center</option></select></div>
+<div class="field full"><label for="search-name">Keywords</label><input id="search-name" name="session_name" type="search" placeholder="Search by match title..."></div>
+</div><div class="form-actions"><button class="btn primary" type="submit">Search</button><button class="btn ghost" type="reset">Clear</button></div></form></section>
+<section class="card section"><div class="section-header"><h2>Public session results</h2><span id="result-count" class="pill" aria-live="polite">3 games found</span></div>
+<div class="table-scroll" id="search-results"><table><thead><tr><th>Session ID</th><th>Session name</th><th>Sport</th><th>Teams</th><th>Location</th><th>Visibility</th></tr></thead><tbody>
+<tr data-sport="1" data-location="1" data-name="Wednesday Soccer Pickup"><td>201</td><td><strong>Wednesday Soccer Pickup</strong></td><td>Soccer</td><td>Northside FC vs Eastfield United</td><td>Northside Field</td><td><span class="tag">Public</span></td></tr>
+<tr data-sport="2" data-location="2" data-name="Weekend Basketball"><td>202</td><td><strong>Weekend Basketball</strong></td><td>Basketball</td><td>Court Kings vs Downtown Hoopers</td><td>Central Sports Hall</td><td><span class="tag">Public</span></td></tr>
+<tr data-sport="1" data-location="1" data-name="Sunday Soccer Scrimmage"><td>203</td><td><strong>Sunday Soccer Scrimmage</strong></td><td>Soccer</td><td>Northside FC vs Eastfield United</td><td>Northside Field</td><td><span class="tag">Public</span></td></tr>
+</tbody></table></div><div id="search-empty" class="empty">No matching games. Try another sport, venue, or search term.</div><p class="legend">Sample results. A database query will return public games that match the selected filters.</p></section>
+    <footer class="footer"><span>© 2026 GreatRec</span></footer>
+  </main>
+</body>
+</html>

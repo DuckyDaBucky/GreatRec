@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GreatRec | Find games and manage teams">
+  <title>Locations | GreatRec</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="top-inner">
+    <a class="brand" href="index.html">GreatRec</a>
+    <nav aria-label="Primary navigation" class="nav"><a href="index.html">Home</a>
+<a href="profile.html">Profile</a>
+<a href="sessions.html">Sessions</a>
+<a href="participation.html">Participation</a>
+<a href="teams.html">Teams</a>
+<a href="locations.html" class="active" aria-current="page">Locations</a>
+<a href="search.html">Search</a></nav>
+  </div></header>
+  <main class="container">
+    <section class="page-head">
+      <div><h1>Sports locations</h1><p>View sports facilities and manage their hours and availability.</p></div>
+    </section>
+<div class="two-col"><section class="card"><h2>Facility settings</h2><p class="subtle">Configure facility info and daily operating hours.</p><form data-form="location" data-feedback="location-response" action="#" method="get"><div class="form-grid">
+<div class="field full"><label for="location_name">Facility name *</label><input id="location_name" name="location_name" maxlength="100" placeholder="e.g. Northside Field" required></div>
+<div class="field full"><label for="location_availability">Current status *</label><select id="location_availability" name="location_availability" required><option value="1">Open / Available</option><option value="0">Closed / Unavailable</option></select></div>
+<div class="field"><label for="opening_time">Opens *</label><input id="opening_time" name="opening_time" type="time" value="08:00" required></div>
+<div class="field"><label for="closing_time">Closes *</label><input id="closing_time" name="closing_time" type="time" value="22:00" required></div>
+</div><div class="form-actions"><button class="btn primary" type="submit">Save changes</button><button class="btn ghost" type="reset">Reset</button></div><div id="location-response" class="form-response" role="status" aria-live="polite"></div></form></section>
+<aside class="card"><h2>Facility information</h2><div class="details">
+<div class="detail"><b>Check availability</b><span>See which locations are currently marked available.</span></div>
+<div class="detail"><b>Know the hours</b><span>Find opening and closing times before you head out.</span></div>
+<div class="detail"><b>Organize with a venue</b><span>Select a location when creating a game.</span></div>
+</div></aside></div>
+<section class="section card"><div class="section-header"><h2>Explore locations</h2></div><p class="legend">Sample data. Facility availability and operating hours will come from the database.</p><div class="table-scroll"><table><thead><tr><th>Location ID</th><th>Facility</th><th>Availability</th><th>Opening</th><th>Closing</th></tr></thead><tbody><tr><td>1</td><td><strong>Northside Field</strong></td><td><span class="tag">Available</span></td><td>08:00</td><td>22:00</td></tr><tr><td>2</td><td><strong>Central Sports Hall</strong></td><td><span class="tag">Available</span></td><td>07:00</td><td>21:00</td></tr><tr><td>3</td><td><strong>Westside Recreation Center</strong></td><td><span class="tag gray">Unavailable</span></td><td>09:00</td><td>20:00</td></tr></tbody></table></div></section>
+    <footer class="footer"><span>© 2026 GreatRec</span></footer>
+  </main>
+</body>
+</html>
