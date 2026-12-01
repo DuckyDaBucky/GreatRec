@@ -2,92 +2,137 @@
 
 GreatRec is a CS 4347 project for organizing pickup sports. The original HTML/CSS/JavaScript dashboard and a small Node.js API run on the same local origin. MySQL stores the sport, venue, and roster directories, sessions, and participation. The Profile form and the edit forms on Teams and Locations are validation previews. The Teams and Locations tables read live data.
 
-## Run locally with MySQL
+## Run locally
 
-If GreatRec is already set up on your computer, start MySQL, run `npm start` from the GreatRec folder, and open [http://127.0.0.1:3000](http://127.0.0.1:3000). Follow the steps below once for a fresh setup.
-
-### 1. Get the files and install the tools
-
-- Clone this repository with `git clone https://github.com/DuckyDaBucky/GreatRec.git` or use **Code → Download ZIP** and extract it. Get the seven seed CSVs from your team's **Phase 3 Task C ZIP**. Put those CSVs alongside `create.sql` and `load.sql` in `database/`.
-- Install [Node.js 22 or newer](https://nodejs.org/en/download) and MySQL Community Server 8.4 with the `mysql` command-line client. On Windows or Linux, use the [MySQL installation guide](https://dev.mysql.com/doc/refman/8.4/en/installing.html) for your OS and start the MySQL service. On Windows, add MySQL's `bin` folder to your PATH or use the full path to `mysql.exe`.
-- On macOS with Homebrew, install and start [MySQL 8.4](https://formulae.brew.sh/formula/mysql%408.4). The last line makes the `mysql` command available in that Terminal tab.
-
-  ```sh
-  brew install mysql@8.4
-  brew services start mysql@8.4
-  export PATH="$(brew --prefix mysql@8.4)/bin:$PATH"
-  ```
-
-### 2. Create and seed the database
-
-Open Terminal or PowerShell in the GreatRec project folder. Run:
-
-```sh
-cd database
-mysql --local-infile=1 --show-warnings -u root -p
-```
-
-Enter your **MySQL root password** when prompted. If your local Homebrew install has no root password, omit `-p`.
-
-At the `mysql>` prompt, run this line first:
-
-```sql
-CREATE DATABASE greatrec_demo;
-```
-
-**Continue only if creation succeeds.** If `greatrec_demo` already exists, reuse it if it holds your GreatRec data. Skip the import on an existing database because `create.sql` drops GreatRec tables in the selected database.
-
-With the newly created database, run:
-
-```sql
-USE greatrec_demo;
-SOURCE create.sql
-SET @previous_local_infile = @@GLOBAL.local_infile;
-SET GLOBAL local_infile = ON;
-SOURCE load.sql
-SET GLOBAL local_infile = @previous_local_infile;
-SHOW TABLES;
-SELECT session_id, session_name FROM GAME_SESSION
-WHERE is_public = TRUE ORDER BY session_id;
-```
-
-You should see **seven tables** and **four public games**, including **Weekend Soccer Match**. The `SOURCE` commands read files from the directory where you launched `mysql`. If a CSV is missing, check that all seven original seed files are in `database/`.
-
-### 3. Create the local app account
-
-Still at `mysql>`, replace `REPLACE_WITH_YOUR_OWN_PASSWORD` below with a strong local password. A random string of letters and numbers is easy to copy into `.env`.
-
-```sql
-CREATE USER 'greatrec_app'@'localhost' IDENTIFIED BY 'REPLACE_WITH_YOUR_OWN_PASSWORD';
-GRANT SELECT ON greatrec_demo.SPORTS TO 'greatrec_app'@'localhost';
-GRANT SELECT ON greatrec_demo.LOCATIONS TO 'greatrec_app'@'localhost';
-GRANT SELECT (user_id, user_name) ON greatrec_demo.USERS TO 'greatrec_app'@'localhost';
-GRANT SELECT ON greatrec_demo.TEAM TO 'greatrec_app'@'localhost';
-GRANT SELECT ON greatrec_demo.TEAM_PARTICIPANTS TO 'greatrec_app'@'localhost';
-GRANT SELECT, INSERT, DELETE ON greatrec_demo.GAME_SESSION TO 'greatrec_app'@'localhost';
-GRANT SELECT, INSERT, UPDATE (status) ON greatrec_demo.SESSION_PARTICIPANTS TO 'greatrec_app'@'localhost';
-```
-
-If you already have the GreatRec app account and its password, use those credentials. Type `exit` to return to your shell.
-
-### 4. Configure and start GreatRec
-
-From the project folder, copy `.env.example` to a file named `.env`.
-
-- macOS or Linux: `cp .env.example .env`
-- Windows PowerShell: `Copy-Item .env.example .env`
-
-Open `.env` in a text editor and set `DB_PASSWORD` to the app account password you just chose. The example uses `127.0.0.1:3306`. If your local MySQL server uses a different port, change `DB_PORT`. On macOS or Linux, you can also set `DB_SOCKET` to the path shown by `SELECT @@socket;` to connect over a Unix socket. Keep `.env` and the seed CSVs in your local copy.
-
-From the project folder containing `package.json`, run:
+Follow the [MySQL setup guide](database/README.md) to install MySQL, load the seed data, and configure the app. After setup, run these commands from the GreatRec folder:
 
 ```sh
 npm ci
 npm start
 ```
 
-Keep this Terminal tab open. Visit [http://127.0.0.1:3000](http://127.0.0.1:3000), click **Search**, and look for **Weekend Soccer Match**. If the server reports a connection error, check that MySQL is running and that the account, password, and port in `.env` match your installation.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
 
 ## SQL queries by page
 
-[database/page-queries.sql](database/page-queries.sql) contains read-only queries for Home, Profile, Sessions, Participation, Teams, Locations, and Search. From the project folder, open MySQL with `mysql -u root -p greatrec_demo` (omit `-p` if your local MySQL root account has no password). At the `mysql>` prompt, run `SOURCE database/page-queries.sql`, or paste only the section you need. For a live session, replace the example `@session_id` with the ID shown by the website.
+Open MySQL with `mysql -u root -p` (omit `-p` if your local root account has no password). At the `mysql>` prompt, select the database once:
+
+```sql
+USE greatrec_demo;
+```
+
+Copy any block below into MySQL. These queries only read data. You can also run them together using [database/page-queries.sql](database/page-queries.sql).
+
+### Home
+
+Count public games, teams, and available venues. This is a database summary for the Home page.
+
+```sql
+SELECT
+  (SELECT COUNT(*) FROM GAME_SESSION WHERE is_public = TRUE) AS public_games,
+  (SELECT COUNT(*) FROM TEAM) AS teams,
+  (SELECT COUNT(*) FROM LOCATIONS WHERE location_availability = TRUE) AS available_locations;
+```
+
+### Profile
+
+List sports for the dropdown and look up a sample player. The Profile form is a validation preview.
+
+```sql
+SELECT sport_id, sport_name
+FROM SPORTS
+ORDER BY sport_name;
+
+-- Profile lookup for the demo. The current profile form is a validation preview.
+SET @player_id = 2; -- Jamie Lee in the seed data.
+SELECT u.user_id, u.user_name, u.state, u.age, u.experience_level,
+       s.sport_name AS preferred_sport
+FROM USERS AS u
+LEFT JOIN SPORTS AS s ON s.sport_id = u.pref_sport_id
+WHERE u.user_id = @player_id;
+```
+
+### Sessions
+
+List games and show the sport, teams, and venue for a specific game. Use the session ID shown in the browser.
+
+```sql
+SELECT session_id, session_name, is_public
+FROM GAME_SESSION
+ORDER BY session_id DESC;
+
+-- Replace 1 with the ID the browser displays after you create a demo game.
+-- Run this SELECT again after deleting that game. It should return no rows.
+SET @session_id = 1;
+SELECT g.session_id, g.session_name, g.is_public, s.sport_name,
+       h.team_name AS home_team, a.team_name AS away_team, l.location_name
+FROM GAME_SESSION AS g
+JOIN SPORTS AS s ON s.sport_id = g.sport_id
+JOIN TEAM AS h ON h.team_id = g.team1_id
+JOIN TEAM AS a ON a.team_id = g.team2_id
+JOIN LOCATIONS AS l ON l.location_id = g.location_id
+WHERE g.session_id = @session_id;
+```
+
+### Participation
+
+Show who is registered and their current status. Use the same session ID before and after a browser update.
+
+```sql
+SET @session_id = 1; -- Replace 1 with your session ID.
+-- in the browser. After deleting the game, this query should also return no rows.
+SELECT p.session_participants_id, p.session_id, u.user_id, u.user_name, p.status
+FROM SESSION_PARTICIPANTS AS p
+JOIN USERS AS u ON u.user_id = p.user_id
+WHERE p.session_id = @session_id
+ORDER BY p.session_participants_id;
+```
+
+### Teams
+
+List each team’s sport, owner, and roster member IDs.
+
+```sql
+SELECT t.team_id, t.team_name, s.sport_name, t.owner_user_id,
+       u.user_name AS owner_name,
+       (SELECT GROUP_CONCAT(p.user_id ORDER BY p.user_id SEPARATOR ', ')
+        FROM TEAM_PARTICIPANTS AS p
+        WHERE p.team_id = t.team_id) AS member_ids
+FROM TEAM AS t
+JOIN SPORTS AS s ON s.sport_id = t.sport_id
+JOIN USERS AS u ON u.user_id = t.owner_user_id
+ORDER BY t.team_name;
+```
+
+### Locations
+
+List facilities, availability, and operating hours.
+
+```sql
+SELECT location_id, location_name, location_availability, opening_time, closing_time
+FROM LOCATIONS
+ORDER BY location_name;
+```
+
+### Search
+
+Find public games by sport, venue, and keyword. Set an ID to `NULL` or the keyword to an empty string to clear that filter.
+
+```sql
+-- Soccer at North Field uses sport 1 and location 1 in the supplied seed.
+SET @search_sport_id = 1;
+SET @search_location_id = 1;
+SET @search_keyword = 'Soccer';
+SELECT g.session_id, g.session_name, s.sport_name, l.location_name,
+       h.team_name AS home_team, a.team_name AS away_team
+FROM GAME_SESSION AS g
+JOIN SPORTS AS s ON s.sport_id = g.sport_id
+JOIN LOCATIONS AS l ON l.location_id = g.location_id
+JOIN TEAM AS h ON h.team_id = g.team1_id
+JOIN TEAM AS a ON a.team_id = g.team2_id
+WHERE g.is_public = TRUE
+  AND (@search_sport_id IS NULL OR g.sport_id = @search_sport_id)
+  AND (@search_location_id IS NULL OR g.location_id = @search_location_id)
+  AND LOCATE(@search_keyword, g.session_name) > 0
+ORDER BY g.session_id DESC;
+```
